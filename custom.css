@@ -7,7 +7,7 @@
 /* DESKTOP */
 @media (min-width: 768px) {
 
-  h1 {
+  h2 {
     color: red !important;
     background-color: yellow !important;
 
@@ -43,7 +43,7 @@
 /* MOBILE */
 @media (max-width: 767px) {
 
-  h1 {
+  h2 {
     color: green !important;
     background-color: pink !important;
 
