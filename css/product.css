@@ -414,3 +414,15 @@
   min-inline-size: 0 !important;
   box-sizing: border-box !important;
 }
+
+/* Keep the title/status row aligned with the description's right edge. */
+.src-product-test {
+  --src-copy-width: 528px;
+}
+.src-product-test .product__header,
+.src-product-test .src-description-section {
+  width: 100% !important;
+  max-inline-size: var(--src-copy-width) !important;
+  min-inline-size: 0 !important;
+  box-sizing: border-box !important;
+}
