@@ -70,7 +70,7 @@
 .src-product-test .product__price {
   margin-top: 5px !important;
 }
-.src-product-test .src-sold-out {
+.src-product-test :is(.src-sold-out, .src-stock-badge) {
   position: absolute;
   top: 0;
   right: 0;
@@ -213,7 +213,7 @@
   letter-spacing: 0.05em !important;
   line-height: 1.06 !important;
 }
-.src-product-test .src-sold-out {
+.src-product-test :is(.src-sold-out, .src-stock-badge) {
   word-spacing: 0.15em !important;
   letter-spacing: 0.05em !important;
   line-height: 1.06 !important;
@@ -224,7 +224,7 @@
   letter-spacing: 0 !important;
   line-height: 1 !important;
 }
-.src-product-test .src-sold-out {
+.src-product-test :is(.src-sold-out, .src-stock-badge) {
   font-size: 23px !important;
   letter-spacing: 0.1em !important;
 }
@@ -290,7 +290,7 @@
     flex: 1 1 180px;
     min-width: 0;
   }
-  .src-product-test .src-sold-out {
+  .src-product-test :is(.src-sold-out, .src-stock-badge) {
     position: static !important;
     flex: 0 0 auto;
     font-size: 17px !important;
@@ -366,7 +366,7 @@
   overflow-wrap: anywhere !important;
   text-wrap: wrap !important;
 }
-.src-product-test .src-sold-out {
+.src-product-test :is(.src-sold-out, .src-stock-badge) {
   position: static !important;
 }
 .src-product-test .src-stock-note {
@@ -381,5 +381,19 @@
 @media (max-width: 1023px) {
   .src-product-test .product__header {
     column-gap: 12px !important;
+  }
+}
+
+/* Stock badges occupy their own measured column, including LOW STOCK. */
+.src-product-test .product__header {
+  grid-template-columns: minmax(0, 1fr) max-content !important;
+}
+.src-product-test .src-stock-badge {
+  max-width: 100% !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 359px) {
+  .src-product-test .src-stock-badge {
+    font-size: 14px !important;
   }
 }
