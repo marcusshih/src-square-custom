@@ -1,5 +1,3 @@
-/* Base typography */
-
 .src-product-test,
 .src-product-test * {
   letter-spacing: 0.05em !important;
@@ -10,7 +8,7 @@
   display: none !important;
 }
 
-/* Desktop columns */
+/* Desktop layout */
 
 .src-product-test {
   --src-right: clamp(60%, 60ch, 66%);
@@ -53,7 +51,7 @@
   gap: 0 !important;
 }
 
-/* Product title and price */
+/* Title and price */
 
 .src-product-test .src-heading-section {
   order: 0;
@@ -90,7 +88,7 @@
   margin-top: 5px !important;
 }
 
-/* Sold-out label */
+/* Sold out */
 
 .src-product-test .src-sold-out {
   position: absolute;
@@ -155,7 +153,7 @@
   display: none !important;
 }
 
-/* Cart and quantity */
+/* Purchase controls */
 
 .src-product-test .src-purchase {
   order: 2;
@@ -250,8 +248,6 @@
 /* Mobile and tablet */
 
 @media (max-width: 1023px) {
-  /* Prevent Square's outer wrappers from trapping vertical scrolling. */
-
   .src-flow-ancestor {
     overflow-x: clip !important;
     overflow-y: visible !important;
@@ -271,9 +267,11 @@
     gap: 28px !important;
 
     width: calc(100vw - 2 * var(--src-mobile-inset, 16px)) !important;
+
     max-width: none !important;
 
     margin-left: calc(50% - 50vw + var(--src-mobile-inset, 16px)) !important;
+
     margin-right: 0 !important;
     padding: 0 !important;
   }

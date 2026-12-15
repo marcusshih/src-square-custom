@@ -1,26 +1,23 @@
 (() => {
   "use strict";
 
-  // Currently applies only to The End Papers.
-  if (!/^\/product\/the-end-papers\/140\/?$/.test(location.pathname)) {
-    return;
-  }
+  function applySRCProductLayout() {
+    if (!location.pathname.startsWith("/product/")) return;
 
-  function applyLayout() {
     const root = document.querySelector(".product__wrapper");
-    const form = root?.querySelector("form.product-meta");
+
+    if (!root || root.classList.contains("src-product-test")) {
+      return;
+    }
+
+    const form = root.querySelector("form.product-meta");
     const description = form?.querySelector(".w-product-description");
     const header = form?.querySelector(".product__header");
     const cart = form?.querySelector(".add-to-cart__wrapper");
     const quantity = form?.querySelector(".quantity__wrapper");
 
-    if (!root || !form || !description || !header || !cart || !quantity) {
-      return false;
-    }
-
-    // Avoid applying the layout twice.
-    if (root.classList.contains("src-product-test")) {
-      return true;
+    if (!form || !description || !header || !cart || !quantity) {
+      return;
     }
 
     const moves = [];
@@ -36,7 +33,6 @@
 
     function move(element, destination) {
       const anchor = document.createComment("SRC original position");
-
       element.before(anchor);
       moves.push([element, anchor]);
       destination.append(element);
@@ -57,7 +53,7 @@
     mark(root, "src-product-test");
     mark(form.firstElementChild, "src-heading-section");
 
-    // The CSS uses these classes to remove Square's mobile scroll trap.
+    // Prevent Square's outer wrappers from trapping mobile scrolling.
     for (
       let ancestor = root.parentElement;
       ancestor && ancestor !== document.body;
@@ -66,7 +62,7 @@
       mark(ancestor, "src-flow-ancestor");
     }
 
-    // Align mobile content with the header logo.
+    // Match the mobile header's side inset.
     const previousInset = root.style.getPropertyValue("--src-mobile-inset");
 
     function alignMobileInset() {
@@ -85,36 +81,45 @@
     alignMobileInset();
     window.addEventListener("resize", alignMobileInset);
 
-    // Keep the existing Square description accordion.
+    // Support both accordion and plain-header descriptions.
     const descriptionSection = description.closest("section");
     mark(descriptionSection, "src-description-section");
 
     const accordion = descriptionSection.querySelector("button[aria-controls]");
 
-    const wasCollapsed = accordion?.getAttribute("aria-expanded") === "false";
-
-    if (wasCollapsed) {
+    if (accordion?.getAttribute("aria-expanded") === "false") {
       accordion.click();
     }
 
-    if (accordion) {
-      mark(accordion, "src-description-heading");
+    const descriptionHeading =
+      accordion || descriptionSection.querySelector(":scope > header");
+
+    if (descriptionHeading) {
+      mark(descriptionHeading, "src-description-heading");
     }
 
-    // Separate the publication details from the main description.
+    // Universal detail marker: a standalone "Item details:" paragraph.
+    // "[details]" is also accepted.
     const content = description.querySelector(":scope > span") || description;
 
     const blocks = Array.from(content.children);
 
+    function normalize(value) {
+      return value
+        .replace(/\u00a0/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    const marker = /^(?:\[details\]|item details\s*:?)$/i;
+
     const splitIndex = blocks.findIndex((element) =>
-      /^Limited edition with stamped envelopes\./i.test(
-        element.textContent.trim()
-      )
+      marker.test(normalize(element.textContent))
     );
 
     if (splitIndex >= 0) {
       const details = make("div", "src-item-details");
-      details.setAttribute("aria-label", "Publication details");
+      details.setAttribute("aria-label", "Item details");
 
       add(details, form);
 
@@ -122,49 +127,23 @@
         move(element, details);
       });
 
-      // Square currently merges these fields into one paragraph:
-      // "1st EditionEdition of 2502026"
-      const edition = Array.from(details.querySelectorAll("p")).find(
-        (element) =>
-          /^1st EditionEdition of \d+20\d{2}$/.test(element.textContent.trim())
-      );
-
-      if (edition) {
-        const match = edition.textContent
-          .trim()
-          .match(/^(1st Edition)(Edition of \d+?)(20\d{2})$/);
-
-        if (match) {
-          const formatted = make("p", "src-edition-lines");
-
-          match.slice(1).forEach((line, index) => {
-            if (index > 0) {
-              formatted.append(document.createElement("br"));
-            }
-
-            formatted.append(document.createTextNode(line));
-          });
-
-          add(formatted, details);
-          mark(edition, "src-concealed");
-        }
-      }
-    } else {
-      console.warn("SRC: Details marker not found. Description left intact.");
+      mark(blocks[splitIndex], "src-concealed");
     }
 
-    // Move the actual Square controls, preserving their handlers.
+    // Preserve the actual Square controls and their event handlers.
     const purchase = add(make("div", "src-purchase"), form);
 
     move(cart, purchase);
     move(quantity, purchase);
 
-    // Preserve Square's inventory and disabled-button state.
+    // A disabled button alone does not necessarily mean sold out.
     const inventory = form.querySelector(".product-inventory__wrapper");
 
     const soldOut =
       /out of stock|sold out/i.test(inventory?.textContent || "") ||
-      Boolean(cart.querySelector("button[disabled]"));
+      Array.from(cart.querySelectorAll("button[disabled]")).some((button) =>
+        /out of stock|sold out/i.test(button.textContent)
+      );
 
     if (soldOut) {
       const badge = make("span", "src-sold-out");
@@ -177,7 +156,6 @@
       }
     }
 
-    // Optional: remove the layout without refreshing.
     window.SRCProductTest = {
       undo() {
         window.removeEventListener("resize", alignMobileInset);
@@ -200,36 +178,42 @@
           element.classList.remove(className);
         });
 
-        if (
-          wasCollapsed &&
-          accordion?.getAttribute("aria-expanded") === "true"
-        ) {
-          accordion.click();
-        }
-
         delete window.SRCProductTest;
       },
     };
-
-    return true;
   }
 
-  // Square may render the product after this file loads.
-  if (applyLayout()) return;
+  // Wait for Square's dynamically rendered product content.
+  let queued = false;
 
-  const observer = new MutationObserver(() => {
-    if (applyLayout()) {
-      observer.disconnect();
-      clearTimeout(timeout);
+  function queueLayout() {
+    if (queued || !location.pathname.startsWith("/product/")) {
+      return;
     }
-  });
+
+    if (document.querySelector(".product__wrapper.src-product-test")) {
+      return;
+    }
+
+    if (!document.querySelector(".product-meta .w-product-description")) {
+      return;
+    }
+
+    queued = true;
+
+    requestAnimationFrame(() => {
+      queued = false;
+      applySRCProductLayout();
+    });
+  }
+
+  const observer = new MutationObserver(queueLayout);
 
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
   });
 
-  const timeout = setTimeout(() => {
-    observer.disconnect();
-  }, 30000);
+  window.addEventListener("popstate", queueLayout);
+  queueLayout();
 })();
