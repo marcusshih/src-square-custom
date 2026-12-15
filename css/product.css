@@ -397,3 +397,20 @@
     font-size: 14px !important;
   }
 }
+
+/* Description measure based on the Figma crop. */
+.src-product-test .src-description-section {
+  --src-description-width: 24em;
+  font-size: 22px !important;
+  width: 100% !important;
+  max-inline-size: var(--src-description-width) !important;
+  min-inline-size: 0 !important;
+  box-sizing: border-box !important;
+}
+.src-product-test .w-product-description,
+.src-product-test .w-product-description__wrapper {
+  width: 100% !important;
+  max-inline-size: 100% !important;
+  min-inline-size: 0 !important;
+  box-sizing: border-box !important;
+}
